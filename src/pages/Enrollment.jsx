@@ -89,12 +89,6 @@ export function DeferralEditor({
     if (src === 'roth') setRoth(next)
   }
 
-  const usePlanRates = () => {
-    setPre(PLAN_PRE)
-    setRoth(PLAN_ROTH)
-    setError('')
-  }
-
   const resetForm = () => {
     setPre(0)
     setRoth(0)
@@ -178,26 +172,17 @@ export function DeferralEditor({
           <div className="enroll-form-head">
             <div className="form-head-left">
               <span>Deferral by source</span>
-              {/* CORE button (not a pill): Secondary · Small; Primary once plan rates are applied. */}
-              <button
-                type="button"
-                className={`btn btn-sm ${usingPlan ? 'btn-primary' : 'btn-secondary'} plan-rate-btn`}
-                aria-pressed={usingPlan}
-                onClick={usePlanRates}
-              >
-                Use plan deferral rate
-              </button>
             </div>
           </div>
           <SourceRow
-            label="Pre-Tax"
+            label={cfg.pre.name}
             help="Pre-tax employee deferrals lower current year taxes. The deferrals and earnings on the deferrals are taxable when withdrawn and not taxable when it is rolled over."
             cfg={cfg.pre}
             rate={pre}
             onChange={(v, from) => setSource('pre', v, from)}
           />
           <SourceRow
-            label="Roth"
+            label={cfg.roth.name}
             help="Roth employee deferrals are taxable in the year contributed, but not when withdrawn. Earnings will not be taxable if certain age and holding period requirements are met."
             cfg={cfg.roth}
             rate={roth}

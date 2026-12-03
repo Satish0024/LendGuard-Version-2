@@ -6,6 +6,9 @@
 export const SOURCE_CONFIG_KEY = 'lg-source-config'
 export const SOURCE_CONFIG_EVENT = 'lg-source-config-change'
 
+// Source names exactly as configured in the Admin portal.
+const NAMES = { pre: 'EEPreTax', roth: 'EERoth' }
+
 const LIMITS = {
   pre: { pct: { min: 1, max: 75 }, dollar: { min: 10, max: 2500 } },
   roth: { pct: { min: 1, max: 50 }, dollar: { min: 10, max: 1500 } }
@@ -40,7 +43,7 @@ export function setSourcePreset(id) {
 // { pre: { type, pct:{min,max}, dollar:{min,max} }, roth: {...} }
 export function sourceConfig() {
   const preset = SOURCE_PRESETS.find((p) => p.id === sourcePresetId()) || SOURCE_PRESETS[0]
-  return Object.fromEntries(Object.entries(preset.types).map(([src, type]) => [src, { type, ...LIMITS[src] }]))
+  return Object.fromEntries(Object.entries(preset.types).map(([src, type]) => [src, { type, name: NAMES[src], ...LIMITS[src] }]))
 }
 
 export const allowsPct = (cfg) => cfg.type === 'percentage' || cfg.type === 'both'
