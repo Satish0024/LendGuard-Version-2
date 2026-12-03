@@ -121,7 +121,8 @@ function FieldNote({ note, noteClass, id }) {
 // A labelled form row. Generates an id and wires the <label> to the control,
 // so assistive tech announces them together — the plain sibling
 // <label> + <input> pattern this replaces left the control unlabelled.
-export default function Field({ label, required, note, noteClass, tooltip, tooltipPlacement, children }) {
+// `action` sits at the end of the label row (e.g. a unit Toggle Group).
+export default function Field({ label, required, note, noteClass, tooltip, tooltipPlacement, action, children }) {
   const id = useId()
   const tipId = useId()
   const noteId = useId()
@@ -130,11 +131,22 @@ export default function Field({ label, required, note, noteClass, tooltip, toolt
   const invalid = isErrNote(note, noteClass)
   return (
     <div className="txn-field">
-      <label htmlFor={id}>
+      {action ? (
+        <div className="txn-field-head">
+          <label htmlFor={id}>
         {label}
         {required && <span className="sr-only"> (required)</span>}
         <FieldTip tooltip={tooltip} id={tipId} placement={tooltipPlacement} />
       </label>
+          {action}
+        </div>
+      ) : (
+        <label htmlFor={id}>
+        {label}
+        {required && <span className="sr-only"> (required)</span>}
+        <FieldTip tooltip={tooltip} id={tipId} placement={tooltipPlacement} />
+      </label>
+      )}
       {cloneElement(children, {
         id,
         ...(required ? { required: true } : null),

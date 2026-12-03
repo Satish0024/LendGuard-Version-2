@@ -851,3 +851,9 @@ button.opt { width:100%; text-align:left; color:inherit; appearance:none; -webki
 /* Deferral card, auto increase and nav share one width so the page edges line up */
 .enroll-simple .enroll-narrow{max-width:none}
 .enroll-simple .source .smeta{max-width:60ch}
+
+/* Unit toggle (Admin "Both"): label + info on the left, style-guide Toggle
+   Group on the right; one field below whose addon follows the unit. */
+.txn-field-head{display:flex;align-items:center;justify-content:space-between;gap:var(--core-space-2);margin-bottom:var(--core-space-1)}
+.txn-field-head > label{margin-bottom:0}
+.source .src-field{width:240px}

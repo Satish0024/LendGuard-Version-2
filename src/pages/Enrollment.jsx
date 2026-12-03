@@ -14,6 +14,7 @@ import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import Field from '../components/common/Field.jsx'
 import InputGroup from '../components/common/InputGroup.jsx'
+import ToggleGroup from '../components/common/ToggleGroup.jsx'
 import { allowsDollar, allowsPct, sourceConfig, SOURCE_CONFIG_EVENT } from '../data/sourceConfig.js'
 
 const PLAN_PRE = 6
@@ -418,6 +419,11 @@ function totalText(total, cfg) {
 // tooltip and its Min/Max under it; values outside the range show the error state.
 function SourceRow({ label, help, cfg, rate, onChange }) {
   const err = rangeError(rate, cfg)
+  const both = cfg.type === 'both'
+  // Admin "Both": one field + style-guide Toggle Group to pick % or $ (starts on %).
+  const [unit, setUnit] = useState('%')
+  const shown = both ? unit : cfg.type === 'dollar' ? '$' : '%'
+  const dollar = shown === '$'
   return (
     <div className="source">
       <div className="srow">
@@ -426,30 +432,39 @@ function SourceRow({ label, help, cfg, rate, onChange }) {
           {help && <span className="shelp">{help}</span>}
         </span>
         <span className="src-fields">
-          {allowsDollar(cfg) && (
-            <SourceField
-              label="Per paycheck"
-              tooltip={`Fixed dollar amount taken from each paycheck for ${label}.`}
-              prefix="$"
-              value={payFromPct(rate)}
-              ariaLabel={`${label} deferral in dollars per paycheck`}
-              hint={`Min ${money0(cfg.dollar.min)} · Max ${money0(cfg.dollar.max)}`}
-              error={err.dollar}
-              onCommit={(v) => onChange(v, '$')}
-            />
-          )}
-          {allowsPct(cfg) && (
-            <SourceField
-              label="Percentage of pay"
-              tooltip={`Share of each paycheck deferred to ${label}.`}
-              suffix="%"
-              value={Math.round((+rate || 0) * 10) / 10}
-              ariaLabel={`${label} deferral percentage`}
-              hint={`Min ${cfg.pct.min}% · Max ${cfg.pct.max}%`}
-              error={err.pct}
-              onCommit={(v) => onChange(v, '%')}
-            />
-          )}
+          <SourceField
+            key={shown}
+            label={dollar ? 'Per paycheck' : 'Percentage of pay'}
+            tooltip={
+              dollar
+                ? `Fixed dollar amount taken from each paycheck for ${label}.`
+                : `Share of each paycheck deferred to ${label}.`
+            }
+            action={
+              both ? (
+                <ToggleGroup
+                  label={`${label} contribution type`}
+                  value={unit}
+                  onChange={setUnit}
+                  options={[
+                    { value: '%', label: '%', ariaLabel: 'Percentage of pay' },
+                    { value: '$', label: '$', ariaLabel: 'Dollar amount per paycheck' }
+                  ]}
+                />
+              ) : undefined
+            }
+            prefix={dollar ? '$' : undefined}
+            suffix={dollar ? undefined : '%'}
+            value={dollar ? payFromPct(rate) : Math.round((+rate || 0) * 10) / 10}
+            ariaLabel={dollar ? `${label} deferral in dollars per paycheck` : `${label} deferral percentage`}
+            hint={
+              dollar
+                ? `Min ${money0(cfg.dollar.min)} · Max ${money0(cfg.dollar.max)}`
+                : `Min ${cfg.pct.min}% · Max ${cfg.pct.max}%`
+            }
+            error={dollar ? err.dollar : err.pct}
+            onCommit={(v) => onChange(v, dollar ? '$' : '%')}
+          />
         </span>
       </div>
     </div>
@@ -458,12 +473,12 @@ function SourceRow({ label, help, cfg, rate, onChange }) {
 
 // Text is kept locally while typing (so "1." or an empty field don't snap
 // back); the number is pushed up on every change.
-function SourceField({ label, tooltip, prefix, suffix, value, ariaLabel, hint, error, onCommit }) {
+function SourceField({ label, tooltip, action, prefix, suffix, value, ariaLabel, hint, error, onCommit }) {
   const [draft, setDraft] = useState(null)
   const shown = draft ?? String(value)
   return (
     <span className="src-field">
-      <Field label={label} tooltip={tooltip} note={error || hint} noteClass={error ? 'err' : undefined}>
+      <Field label={label} tooltip={tooltip} action={action} note={error || hint} noteClass={error ? 'err' : undefined}>
         <InputGroup
           prefix={prefix}
           suffix={suffix}

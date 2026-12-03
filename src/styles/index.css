@@ -3479,3 +3479,131 @@ summary:focus-visible {
 /* Disabled. */
 .cds-input-group .cds-input:disabled{background:var(--semantics-disabled-background);color:var(--semantics-disabled-text);border-color:var(--semantics-disabled-border);cursor:not-allowed}
 .cds-input-group:has(.cds-input:disabled) .cds-input-group-addon{background:var(--brand-background-primary-disabled-light);color:var(--neutral-text-subtle-light);border-color:var(--neutral-border-light);cursor:not-allowed}
+
+/* ---------- CORE style guide: Toggle Group (packages/core components.css) ---------- */
+.cds-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--core-space-1);
+  padding: var(--core-space-1);
+  background: var(--neutral-surface-layer-03);
+  border-radius: var(--core-radius-sm);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cds-toggle-group__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--core-space-1);
+  padding: var(--core-space-3) var(--core-space-4);
+  border: none;
+  border-radius: var(--core-radius-sm);
+  background: transparent;
+  color: var(--neutral-text-subtle);
+  font-size: var(--typography-button-md-size);
+  line-height: var(--typography-button-md-line-height);
+  font-weight: var(--typography-button-md-weight);
+  letter-spacing: var(--typography-button-md-letter-spacing);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--core-motion-duration-fast) ease, color var(--core-motion-duration-fast) ease;
+}
+
+.cds-toggle-group__item--sm {
+  gap: var(--core-space-1);
+  padding: var(--core-space-2) var(--core-space-3);
+  font-size: var(--typography-button-sm-size);
+  line-height: var(--typography-button-sm-line-height);
+  font-weight: var(--typography-button-sm-weight);
+  letter-spacing: var(--typography-button-sm-letter-spacing);
+}
+
+.cds-toggle-group__item--lg {
+  gap: var(--core-space-1);
+  padding: var(--core-space-3) var(--core-space-4);
+  font-size: var(--typography-button-lg-size);
+  line-height: var(--typography-button-lg-line-height);
+  font-weight: var(--typography-button-lg-weight);
+  letter-spacing: var(--typography-button-lg-letter-spacing);
+}
+
+.cds-toggle-group__item:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: var(--brand-text-primary-default);
+}
+
+.cds-toggle-group__item[aria-pressed="true"] {
+  background: var(--brand-background-primary-subtle);
+  color: var(--brand-text-primary-active);
+}
+
+.cds-toggle-group__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--core-radius-sm);
+  color: var(--neutral-text-subtle);
+}
+
+.cds-toggle-group__item--sm .cds-toggle-group__icon {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--core-radius-sm);
+}
+
+.cds-toggle-group__item--lg .cds-toggle-group__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--core-radius-sm);
+}
+
+.cds-toggle-group__icon--selected {
+  background: var(--brand-background-primary-strong);
+  color: var(--brand-text-primary-oncolor);
+}
+
+.cds-toggle-group__item:focus-visible {
+  outline: var(--core-focusRing-width) solid var(--cds-focus-color);
+  outline-offset: var(--core-focusRing-offset);
+  z-index: 1;
+}
+
+.cds-toggle-group__item[aria-pressed="true"]:focus-visible {
+  background: var(--brand-background-primary-subtle);
+  color: var(--brand-text-primary-active);
+}
+
+/* Disabled — unselected: grey, no fill */
+.cds-toggle-group__item:disabled:not([aria-pressed="true"]),
+.cds-toggle-group__item[disabled]:not([aria-pressed="true"]) {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--neutral-text-subtle-light);
+}
+
+.cds-toggle-group__item:disabled:not([aria-pressed="true"]) .cds-toggle-group__icon,
+.cds-toggle-group__item[disabled]:not([aria-pressed="true"]) .cds-toggle-group__icon {
+  color: var(--neutral-text-subtle-light);
+}
+
+/* Disabled — selected: faded blue fill (selection still visible) */
+.cds-toggle-group__item:disabled[aria-pressed="true"],
+.cds-toggle-group__item[disabled][aria-pressed="true"] {
+  cursor: not-allowed;
+  background: var(--brand-background-primary-subtle);
+  color: var(--brand-text-primary-disabled);
+}
+
+.cds-toggle-group__item:disabled[aria-pressed="true"] .cds-toggle-group__icon--selected,
+.cds-toggle-group__item[disabled][aria-pressed="true"] .cds-toggle-group__icon--selected {
+  background: var(--brand-background-primary-disabled);
+  color: var(--brand-text-primary-disabled);
+}
+
+.cds-toggle-group--disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
