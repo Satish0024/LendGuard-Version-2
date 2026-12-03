@@ -847,3 +847,7 @@ button.opt { width:100%; text-align:left; color:inherit; appearance:none; -webki
   .source .src-fields{justify-content:flex-start;flex-wrap:wrap;width:100%}
   .source .src-field{width:calc(50% - var(--core-space-2));min-width:140px}
 }
+
+/* Deferral card, auto increase and nav share one width so the page edges line up */
+.enroll-simple .enroll-narrow{max-width:none}
+.enroll-simple .source .smeta{max-width:60ch}
