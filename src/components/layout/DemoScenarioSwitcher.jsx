@@ -5,6 +5,7 @@ import { faFlask } from '@fortawesome/free-solid-svg-icons'
 import { useParticipant } from '../../context/ParticipantContext.jsx'
 import { getSdb, setSdbDemo } from '../../data/sdb'
 import { WD_PERSONA_KEY } from '../transactions/WithdrawalFlow.jsx'
+import { SOURCE_PRESETS, setSourcePreset, sourcePresetId } from '../../data/sourceConfig.js'
 
 // Prototype-only: switching between demo participants/scenarios. Kept
 // deliberately separate from the real account menu (Settings/Help/Sign out
@@ -18,6 +19,7 @@ export default function DemoScenarioSwitcher() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [sdbOn, setSdbOn] = useState(() => !!getSdb().enabled)
+  const [srcPreset, setSrcPreset] = useState(sourcePresetId)
   const [persona, setPersona] = useState(() => {
     try {
       return sessionStorage.getItem(WD_PERSONA_KEY) || 'active'
@@ -97,6 +99,26 @@ export default function DemoScenarioSwitcher() {
               <span className="demo-switcher-text">
                 <strong>{label}</strong>
                 <small>{hint}</small>
+              </span>
+            </button>
+          ))}
+          <div className="demo-switcher-label">Deferral contribution type (Admin)</div>
+          {SOURCE_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`demo-switcher-row${srcPreset === p.id ? ' on' : ''}`}
+              role="option"
+              aria-selected={srcPreset === p.id}
+              onClick={() => {
+                setSourcePreset(p.id)
+                setSrcPreset(p.id)
+                setOpen(false)
+              }}
+            >
+              <span className="demo-switcher-text">
+                <strong>{p.label}</strong>
+                <small>{p.hint}</small>
               </span>
             </button>
           ))}

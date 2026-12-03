@@ -3443,3 +3443,39 @@ summary:focus-visible {
 @media(max-width:768px) and (prefers-reduced-motion:reduce){.mstep-bar{transition:none}}
 @media(max-width:768px){.steps > .mstep{flex:1 1 100%;min-width:0;align-self:stretch;width:100%;box-sizing:border-box}}
 .mstep-list[hidden]{display:none !important}
+
+/* ---------- CORE style guide: Input Group (prefix / suffix addon) ----------
+   Copied from the style guide (.cds-input / .cds-input-group). Scoped under
+   .cds-input-group with .txn-field overrides so the generic form-field input
+   rules don't add a second border inside the group. */
+.cds-input-group{display:flex;align-items:stretch;width:100%}
+.cds-input-group .cds-input,.txn-field .cds-input-group .cds-input{
+  box-sizing:border-box;flex:1 1 auto;min-width:0;width:100%;margin:0;
+  padding:var(--core-space-2) var(--core-space-3);min-height:var(--core-size-control-md);
+  border:1px solid var(--neutral-text-subtle-light);border-radius:0;background:var(--neutral-surface-layer-01);
+  color:var(--neutral-text-default);font-size:var(--typography-text14-regular-size);line-height:var(--typography-text14-regular-line-height);
+  letter-spacing:0;text-align:right;text-overflow:ellipsis;box-shadow:none;
+  transition:border-color var(--core-motion-duration-fast) ease,background var(--core-motion-duration-fast) ease}
+.cds-input-group-addon{
+  display:flex;align-items:center;padding:var(--core-space-2) var(--core-space-3);
+  background:var(--neutral-surface-layer-03);border:1px solid var(--neutral-text-subtle-light);color:var(--neutral-text-subtle);
+  font-size:var(--typography-text14-regular-size);line-height:var(--typography-text14-regular-line-height);font-weight:var(--typography-font-weight-regular);
+  transition:border-color var(--core-motion-duration-fast) ease,background var(--core-motion-duration-fast) ease}
+.cds-input-group-addon:first-child{border-right:none;border-radius:var(--core-input-radius) 0 0 var(--core-input-radius)}
+.cds-input-group-addon:last-child{border-left:none;border-radius:0 var(--core-input-radius) var(--core-input-radius) 0}
+.cds-input-group .cds-input-group-addon:first-child + .cds-input{border-radius:0 var(--core-input-radius) var(--core-input-radius) 0}
+.cds-input-group .cds-input:has(+ .cds-input-group-addon:last-child){border-radius:var(--core-input-radius) 0 0 var(--core-input-radius)}
+/* Hover: field darkens, addon border follows. */
+.cds-input-group .cds-input:hover:not(:disabled),.txn-field .cds-input-group .cds-input:hover:not(:disabled){
+  border-color:var(--neutral-border-strong);background:color-mix(in srgb,black 8%,var(--neutral-surface-layer-01))}
+.cds-input-group:has(.cds-input:hover:not(:disabled)) .cds-input-group-addon{border-color:var(--neutral-border-strong)}
+/* Focus: one ring around the whole group. */
+.cds-input-group .cds-input:focus,.txn-field .cds-input-group .cds-input:focus{outline:none;box-shadow:none}
+.cds-input-group:focus-within{border-radius:var(--core-input-radius);box-shadow:var(--cds-focus-glow)}
+.cds-input-group:focus-within .cds-input,.cds-input-group:focus-within .cds-input-group-addon{border-color:var(--cds-focus-color)}
+/* Error. */
+.cds-input-group:has(.cds-input[aria-invalid="true"]) .cds-input,
+.cds-input-group:has(.cds-input[aria-invalid="true"]) .cds-input-group-addon{border-color:var(--semantics-critical-border)}
+/* Disabled. */
+.cds-input-group .cds-input:disabled{background:var(--semantics-disabled-background);color:var(--semantics-disabled-text);border-color:var(--semantics-disabled-border);cursor:not-allowed}
+.cds-input-group:has(.cds-input:disabled) .cds-input-group-addon{background:var(--brand-background-primary-disabled-light);color:var(--neutral-text-subtle-light);border-color:var(--neutral-border-light);cursor:not-allowed}

@@ -833,3 +833,17 @@ button.opt { width:100%; text-align:left; color:inherit; appearance:none; -webki
 .pr-table.inv-table tr.inv-sdb-row td{background:var(--neutral-surface-layer-03)}
 .inv-sdb-row .text-link{font-size:inherit}
 
+
+/* Story 308511: per-source deferral fields (Dollar / Percentage / Both), each a
+   style-guide Input Group with label + info, and Min/Max (or error) under it. */
+.source .src-fields{display:flex;align-items:flex-start;justify-content:flex-end;gap:var(--core-space-4);flex-shrink:0}
+.source .src-field{display:block;width:196px}
+.source .src-field .txn-field{gap:var(--core-space-2);flex:none}
+.source .src-field .txn-field > label{display:flex;align-items:center;gap:var(--core-space-1);font-size:var(--typography-label-size);font-weight:var(--typography-label-weight);line-height:var(--typography-label-line-height);color:var(--neutral-text-subtle)}
+.source .src-field .note{display:block;font-size:var(--typography-helper-size);line-height:var(--typography-helper-line-height);color:var(--neutral-text-subtle)}
+.source .src-field .note.err{color:var(--semantics-critical-text)}
+@media (max-width:767px){
+  .source .srow{flex-direction:column;gap:var(--core-space-3)}
+  .source .src-fields{justify-content:flex-start;flex-wrap:wrap;width:100%}
+  .source .src-field{width:calc(50% - var(--core-space-2));min-width:140px}
+}

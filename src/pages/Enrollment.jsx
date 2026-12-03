@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../lib/icons'
 import { faCalendar, faLandmark, faTriangleExclamation, faUser } from '@fortawesome/free-solid-svg-icons'
@@ -12,6 +12,9 @@ import {
 import { useParticipant } from '../context/ParticipantContext.jsx'
 import { useEscapeToClose } from '../hooks/useEscapeToClose'
 import { useFocusTrap } from '../hooks/useFocusTrap'
+import Field from '../components/common/Field.jsx'
+import InputGroup from '../components/common/InputGroup.jsx'
+import { allowsDollar, allowsPct, sourceConfig, SOURCE_CONFIG_EVENT } from '../data/sourceConfig.js'
 
 const PLAN_PRE = 6
 const PLAN_ROTH = 2
@@ -28,11 +31,6 @@ const CYCLES = {
 const pct = (n) => Math.round((+n || 0) * 10) / 10 + '%'
 const payFromPct = (rate) => Math.round((SALARY * (+rate || 0)) / 100 / PERIODS)
 const pctFromPay = (dollars) => Math.round(((Math.max(0, +dollars || 0) * PERIODS) / SALARY) * 1000) / 10
-const clampPct = (n, max = 75) => Math.max(0, Math.min(max, Math.round((+n || 0) * 10) / 10))
-
-function formatValue(rate, unit) {
-  return unit === '$' ? payFromPct(rate) : Math.round((+rate || 0) * 10) / 10
-}
 
 export function DeferralEditor({
   embedded = false,
@@ -49,7 +47,16 @@ export function DeferralEditor({
   const savedDeferral = useMemo(() => readSession(DEFERRAL_KEY), [])
   const savedAi = useMemo(() => readSession(AUTO_INCREASE_KEY), [])
 
-  const [unit, setUnit] = useState(savedDeferral?.unit === '$' ? '$' : '%')
+  // Story 308511: each source's contribution type comes from the Admin portal
+  // (Dollar / Percentage / Both), so there is no global %/$ toggle any more.
+  const [cfg, setCfg] = useState(sourceConfig)
+  useEffect(() => {
+    const sync = () => setCfg(sourceConfig())
+    window.addEventListener(SOURCE_CONFIG_EVENT, sync)
+    return () => window.removeEventListener(SOURCE_CONFIG_EVENT, sync)
+  }, [])
+  // Dollar-only plans show totals and auto increase in $, everything else in %.
+  const unit = Object.values(cfg).every((c) => c.type === 'dollar') ? '$' : '%'
   const [pre, setPre] = useState(Number.isFinite(+savedDeferral?.pre) ? +savedDeferral.pre : embedded ? PLAN_PRE : 0)
   const [roth, setRoth] = useState(Number.isFinite(+savedDeferral?.roth) ? +savedDeferral.roth : embedded ? PLAN_ROTH : 0)
   const [aiMode, setAiMode] = useState(() => {
@@ -73,8 +80,10 @@ export function DeferralEditor({
   useEscapeToClose(optOutOpen, () => setOptOutOpen(false))
   const optOutTrapRef = useFocusTrap(optOutOpen)
 
-  const setSource = (src, val) => {
-    const next = unit === '$' ? pctFromPay(val) : clampPct(val)
+  // Values are stored as % of pay; a $ field edits the same value per paycheck.
+  const setSource = (src, val, from) => {
+    // $ entries keep full precision so the dollar amount doesn't drift on re-render.
+    const next = from === '$' ? (Math.max(0, +val || 0) * PERIODS * 100) / SALARY : Math.max(0, Math.min(100, Math.round((+val || 0) * 10) / 10))
     setError('')
     if (src === 'pre') setPre(next)
     if (src === 'roth') setRoth(next)
@@ -125,6 +134,10 @@ export function DeferralEditor({
   }
 
   const continueEnrollment = () => {
+    if (hasRangeError(rangeError(pre, cfg.pre)) || hasRangeError(rangeError(roth, cfg.roth))) {
+      setError('Enter deferral amounts within the minimum and maximum for each source.')
+      return
+    }
     if (!aiMode) {
       setError('Choose whether to use auto increase before you continue.')
       return
@@ -175,30 +188,20 @@ export function DeferralEditor({
                 Use plan deferral rate
               </button>
             </div>
-            <div className="form-head-actions">
-              <div className="unit-toggle" role="group" aria-label="Amount format">
-                <button type="button" className={unit === '%' ? 'on' : ''} onClick={() => setUnit('%')}>
-                  %
-                </button>
-                <button type="button" className={unit === '$' ? 'on' : ''} onClick={() => setUnit('$')}>
-                  $
-                </button>
-              </div>
-            </div>
           </div>
           <SourceRow
             label="Pre-Tax"
             help="Pre-tax employee deferrals lower current year taxes. The deferrals and earnings on the deferrals are taxable when withdrawn and not taxable when it is rolled over."
-            unit={unit}
-            value={formatValue(pre, unit)}
-            onChange={(v) => setSource('pre', v)}
+            cfg={cfg.pre}
+            rate={pre}
+            onChange={(v, from) => setSource('pre', v, from)}
           />
           <SourceRow
             label="Roth"
             help="Roth employee deferrals are taxable in the year contributed, but not when withdrawn. Earnings will not be taxable if certain age and holding period requirements are met."
-            unit={unit}
-            value={formatValue(roth, unit)}
-            onChange={(v) => setSource('roth', v)}
+            cfg={cfg.roth}
+            rate={roth}
+            onChange={(v, from) => setSource('roth', v, from)}
           />
           <div className="totalbar">
             <button type="button" className="text-btn" onClick={resetForm}>
@@ -206,7 +209,7 @@ export function DeferralEditor({
             </button>
             <span className="tval-wrap">
               <span>Total deferral</span>
-              <span className="tval">{unit === '$' ? `$${payFromPct(total)}` : pct(total)}</span>
+              <span className="tval">{totalText(total, cfg)}</span>
             </span>
           </div>
         </div>
@@ -400,7 +403,36 @@ export function DeferralEditor({
   )
 }
 
-function SourceRow({ label, help, value, onChange, unit }) {
+const money0 = (n) => `$${Math.round(+n || 0).toLocaleString('en-US')}`
+
+// Out-of-range message per field (0 = not contributing, always allowed).
+function rangeError(rate, c) {
+  if (!(rate > 0)) return { pct: '', dollar: '' }
+  const pay = payFromPct(rate)
+  return {
+    pct: allowsPct(c) && (rate < c.pct.min || rate > c.pct.max) ? `Enter between ${c.pct.min}% and ${c.pct.max}%` : '',
+    dollar:
+      allowsDollar(c) && (pay < c.dollar.min || pay > c.dollar.max)
+        ? `Enter between ${money0(c.dollar.min)} and ${money0(c.dollar.max)}`
+        : ''
+  }
+}
+const hasRangeError = (e) => Boolean(e.pct || e.dollar)
+
+// Total: % when every source is %, $ when every source is $, both when mixed.
+function totalText(total, cfg) {
+  const types = Object.values(cfg).map((c) => c.type)
+  if (types.every((t) => t === 'dollar')) return `$${payFromPct(total)}`
+  if (types.every((t) => t === 'percentage')) return pct(total)
+  return `${pct(total)} · $${payFromPct(total)}`
+}
+
+// One deferral source. Story 308511: the Admin portal's contribution type
+// decides the fields -- Dollar ($ field), Percentage (% field) or Both ($ and %
+// side by side). Each field is a style-guide Input Group with a label + info
+// tooltip and its Min/Max under it; values outside the range show the error state.
+function SourceRow({ label, help, cfg, rate, onChange }) {
+  const err = rangeError(rate, cfg)
   return (
     <div className="source">
       <div className="srow">
@@ -408,19 +440,60 @@ function SourceRow({ label, help, value, onChange, unit }) {
           <span className="sname">{label}</span>
           {help && <span className="shelp">{help}</span>}
         </span>
-        <span className="sval">
-          {unit === '$' && <span className="pct">$</span>}
-          <input
-            type="number"
-            value={value}
-            min={0}
-            onChange={(e) => onChange(e.target.value)}
-            aria-label={`${label} deferral rate${unit === '$' ? ' (dollars)' : ' (percent)'}`}
-          />
-          {unit === '%' && <span className="pct">%</span>}
+        <span className="src-fields">
+          {allowsDollar(cfg) && (
+            <SourceField
+              label="Per paycheck"
+              tooltip={`Fixed dollar amount taken from each paycheck for ${label}.`}
+              prefix="$"
+              value={payFromPct(rate)}
+              ariaLabel={`${label} deferral in dollars per paycheck`}
+              hint={`Min ${money0(cfg.dollar.min)} · Max ${money0(cfg.dollar.max)}`}
+              error={err.dollar}
+              onCommit={(v) => onChange(v, '$')}
+            />
+          )}
+          {allowsPct(cfg) && (
+            <SourceField
+              label="Percentage of pay"
+              tooltip={`Share of each paycheck deferred to ${label}.`}
+              suffix="%"
+              value={Math.round((+rate || 0) * 10) / 10}
+              ariaLabel={`${label} deferral percentage`}
+              hint={`Min ${cfg.pct.min}% · Max ${cfg.pct.max}%`}
+              error={err.pct}
+              onCommit={(v) => onChange(v, '%')}
+            />
+          )}
         </span>
       </div>
     </div>
+  )
+}
+
+// Text is kept locally while typing (so "1." or an empty field don't snap
+// back); the number is pushed up on every change.
+function SourceField({ label, tooltip, prefix, suffix, value, ariaLabel, hint, error, onCommit }) {
+  const [draft, setDraft] = useState(null)
+  const shown = draft ?? String(value)
+  return (
+    <span className="src-field">
+      <Field label={label} tooltip={tooltip} note={error || hint} noteClass={error ? 'err' : undefined}>
+        <InputGroup
+          prefix={prefix}
+          suffix={suffix}
+          value={shown}
+          aria-label={ariaLabel}
+          onFocus={() => setDraft(String(value))}
+          onBlur={() => setDraft(null)}
+          onChange={(e) => {
+            const v = e.target.value.replace(/[^0-9.]/g, '')
+            setDraft(v)
+            onCommit(v)
+          }}
+        />
+      </Field>
+    </span>
   )
 }
 
